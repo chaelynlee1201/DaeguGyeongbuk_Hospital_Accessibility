@@ -206,19 +206,20 @@ def main():
 
     def plot_percentile_grid(cmap_p, norm_p, out_path, extend="max"):
         """6장(시간대×분위) 단계구분도 생성. 모든 패널 동일 구간(norm_p)."""
-        # 높이를 줄여 셀 내 세로 여백 축소 → 상·하단 행 간격, 제목-지도 간격 감소
-        fig, axes = plt.subplots(len(PERIODS), 3, figsize=(24, 11.5), facecolor="white")
+        # 지도 3열 + 범례 전용 1열(지도와 겹치지 않음). 좌우 여백은 subplots_adjust로 대칭.
+        fig = plt.figure(figsize=(25, 11.5), facecolor="white")
+        gs = fig.add_gridspec(len(PERIODS), 4, width_ratios=[1, 1, 1, 0.42],
+                              wspace=0.02, hspace=-0.15)
         fig.suptitle("Gaussian 2SFCA 의료접근성 분위 (평일 42일)",
                      fontsize=26, fontweight="bold", y=0.98)
         for r, period in enumerate(PERIODS):
             g = grids[period]
             for c, q in enumerate(PCTLS):
-                ax = axes[r, c]
+                ax = fig.add_subplot(gs[r, c])
                 if len(excluded):
                     excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
                 g.plot(ax=ax, column=f"p{q:02d}", cmap=cmap_p, norm=norm_p,
                        legend=False, edgecolor="none", zorder=1)
-                # 접근성=0 격자는 급간 색이 아닌 별도 색(빨강)으로 구분
                 z = g[g[f"p{q:02d}"] == 0]
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
@@ -226,24 +227,27 @@ def main():
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=15, fontweight="bold", pad=1)
-                ax.set_axis_off(); ax.set_anchor("N")   # 지도를 셀 상단에 붙임
-        # 오른쪽 아래 세로 범례 1개(직사각형, 테두리 없음, 색칸 붙임)
-        leg = fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
-                   title="접근성 지수\n(1,000명당 의사 수)", loc="lower right",
-                   bbox_to_anchor=(0.90, 0.04),
+                ax.set_axis_off(); ax.set_anchor("N")
+        # 범례 전용 칸(오른쪽 열): 지도와 분리 → 겹침 없음
+        lax = fig.add_subplot(gs[:, 3]); lax.set_axis_off()
+        leg = lax.legend(handles=percentile_legend_handles(cmap_p, norm_p),
+                   title="접근성 지수\n(1,000명당 의사 수)", loc="center left",
                    fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
                    handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
-        leg._legend_box.sep = 14   # 범례 제목과 항목 사이 간격
-        fig.subplots_adjust(top=0.86, bottom=0.01, hspace=-0.15, wspace=0.02)
-        plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.3); plt.close(fig)
+        leg._legend_box.sep = 14
+        # 좌우 여백 대칭(left == 1-right)
+        fig.subplots_adjust(top=0.86, bottom=0.01, left=0.02, right=0.98)
+        plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
     def plot_percentile_grid_sharedlegend(cmap_p, norm_p, out_path, extend="max"):
         """6장 + 오른쪽에 공통 범례 1개(크게). 패널별 컬러바 없음."""
         # 지도 종횡비(가로로 넓음)에 맞춰 figure 높이를 잡아 셀 내 letterbox·행 겹침 방지
         # 하단에 가로 공통 범례 행을 추가
-        fig = plt.figure(figsize=(20, 10), facecolor="white")
-        gs = fig.add_gridspec(len(PERIODS), 3, wspace=0.02, hspace=0.18)
+        # 지도 3열 + 범례 전용 1열(겹침 없음), 좌우 여백 대칭
+        fig = plt.figure(figsize=(21, 10), facecolor="white")
+        gs = fig.add_gridspec(len(PERIODS), 4, width_ratios=[1, 1, 1, 0.4],
+                              wspace=0.02, hspace=0.18)
         fig.suptitle("Gaussian 2SFCA 의료접근성 분위 (평일 42일)",
                      fontsize=26, fontweight="bold", y=0.99)
         for r, period in enumerate(PERIODS):
@@ -262,15 +266,15 @@ def main():
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=16, fontweight="bold", pad=6)
                 ax.set_axis_off()
-        # 오른쪽 아래 세로 범례 1개(직사각형, 테두리 없음, 색칸 붙임)
-        leg = fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
-                   title="접근성 지수\n(1,000명당 의사 수)", loc="lower right",
-                   bbox_to_anchor=(0.90, 0.05),
+        # 범례 전용 칸(오른쪽 열): 지도와 분리 → 겹침 없음
+        lax = fig.add_subplot(gs[:, 3]); lax.set_axis_off()
+        leg = lax.legend(handles=percentile_legend_handles(cmap_p, norm_p),
+                   title="접근성 지수\n(1,000명당 의사 수)", loc="center left",
                    fontsize=16, title_fontsize=17, frameon=False, handlelength=1.8,
                    handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
-        leg._legend_box.sep = 16   # 범례 제목과 항목 사이 간격
-        fig.subplots_adjust(top=0.88, bottom=0.03)
-        plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.3); plt.close(fig)
+        leg._legend_box.sep = 16
+        fig.subplots_adjust(top=0.88, bottom=0.03, left=0.02, right=0.98)
+        plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
     # 등간격(Equal Interval) 단계구분도
