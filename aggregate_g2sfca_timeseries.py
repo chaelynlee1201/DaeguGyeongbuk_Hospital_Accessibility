@@ -38,6 +38,21 @@ ZERO_COLOR = "#d73027"      # 접근성=0 격자 표시색(빨강, 급간과 별
 # 접근성 값>0 격자의 5단계 색(낮음→높음)
 CLASS_COLORS = ["#fc8d59", "#fee090", "#e0f3f8", "#91bfdb", "#4575b4"]
 
+
+def percentile_legend_handles(cmap_p, norm_p):
+    """접근성 분위 지도용 직사각형 범례 핸들: 접근성 높은 구간→낮은 구간, 맨 아래 '분석 제외'."""
+    from matplotlib.patches import Patch
+    b = np.asarray(norm_p.boundaries, dtype=float)
+    n = len(b) - 1
+    def fmt(x):
+        return f"{x:.0f}" if abs(x) >= 10 else f"{x:.1f}"
+    handles = []
+    for i in range(n - 1, -1, -1):       # 높은 구간부터
+        lab = f"{fmt(b[i])} 이상" if i == n - 1 else f"{fmt(b[i])}–{fmt(b[i+1])}"
+        handles.append(Patch(facecolor=cmap_p(i), edgecolor="none", label=lab))
+    handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="분석 제외"))
+    return handles
+
 PERIODS = {"0900": "09:00 출발", "1200": "12:00 출발"}
 PCTLS = [5, 50, 95]
 # 계산 백분위수(q) → (표시명, 초과확률 기준 P-코드)
@@ -207,18 +222,15 @@ def main():
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
-                if r == 0 and c == 0:
-                    ax.legend(handles=[Patch(facecolor=ZERO_COLOR, edgecolor="none", label="접근성 0"),
-                                       Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="인구 0 (분석 제외)")],
-                              loc="lower left", fontsize=9, frameon=True)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=15, fontweight="bold", pad=1)
                 ax.set_axis_off(); ax.set_anchor("N")   # 지도를 셀 상단에 붙임
-                sm = matplotlib.cm.ScalarMappable(norm=norm_p, cmap=cmap_p); sm.set_array([])
-                cb = fig.colorbar(sm, ax=ax, shrink=0.55, extend=extend)
-                cb.ax.set_xlabel("G2SFCA 접근성 지수\n(1,000명당 접근 가능 의사 수)",
-                                 fontsize=9, labelpad=6)
+        # 오른쪽 아래 작은 세로 범례 1개(직사각형, 테두리 없음)
+        fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
+                   title="접근성 지수", loc="lower right", bbox_to_anchor=(0.995, 0.02),
+                   fontsize=9, title_fontsize=10, frameon=False, handlelength=1.1,
+                   handleheight=1.1, labelspacing=0.3)
         fig.subplots_adjust(top=0.93, bottom=0.01, hspace=-0.15, wspace=0.02)
         plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight"); plt.close(fig)
         print("저장:", out_path)
@@ -228,8 +240,7 @@ def main():
         # 지도 종횡비(가로로 넓음)에 맞춰 figure 높이를 잡아 셀 내 letterbox·행 겹침 방지
         # 하단에 가로 공통 범례 행을 추가
         fig = plt.figure(figsize=(20, 10), facecolor="white")
-        gs = fig.add_gridspec(len(PERIODS) + 1, 3,
-                              height_ratios=[1, 1, 0.12], wspace=0.02, hspace=0.18)
+        gs = fig.add_gridspec(len(PERIODS), 3, wspace=0.02, hspace=0.18)
         fig.suptitle("Gaussian 2SFCA 의료접근성 분위 (평일 42일)",
                      fontsize=26, fontweight="bold", y=0.99)
         for r, period in enumerate(PERIODS):
@@ -244,21 +255,15 @@ def main():
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
-                if r == 0 and c == 0:
-                    ax.legend(handles=[Patch(facecolor=ZERO_COLOR, edgecolor="none", label="접근성 0"),
-                                       Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="인구 0 (분석 제외)")],
-                              loc="lower left", fontsize=11, frameon=True)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=16, fontweight="bold", pad=6)
                 ax.set_axis_off()
-        # 공통 범례(하단 가로 컬러바, 길게)
-        cax = fig.add_subplot(gs[len(PERIODS), :]); cax.set_axis_off()
-        sm = matplotlib.cm.ScalarMappable(norm=norm_p, cmap=cmap_p); sm.set_array([])
-        cb = fig.colorbar(sm, ax=cax, orientation="horizontal", fraction=0.6, aspect=40,
-                          pad=0.02, extend=extend)
-        cb.set_label("G2SFCA 접근성 지수 (1,000명당 접근 가능 의사 수)", fontsize=15)
-        cb.ax.tick_params(labelsize=13)
+        # 오른쪽 아래 작은 세로 범례 1개(직사각형, 테두리 없음)
+        fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
+                   title="접근성 지수", loc="lower right", bbox_to_anchor=(0.995, 0.02),
+                   fontsize=10, title_fontsize=11, frameon=False, handlelength=1.1,
+                   handleheight=1.1, labelspacing=0.3)
         fig.subplots_adjust(top=0.90, bottom=0.03)
         plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight"); plt.close(fig)
         print("저장:", out_path)
