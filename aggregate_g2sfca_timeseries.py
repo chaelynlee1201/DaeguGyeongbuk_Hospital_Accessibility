@@ -40,7 +40,7 @@ CLASS_COLORS = ["#fc8d59", "#fee090", "#e0f3f8", "#91bfdb", "#4575b4"]
 
 
 def percentile_legend_handles(cmap_p, norm_p):
-    """접근성 분위 지도용 직사각형 범례 핸들: 접근성 높은 구간→낮은 구간, 맨 아래 '분석 제외'."""
+    """접근성 분위 지도 범례 핸들(높은 구간→낮은 구간 → 접근성 0 → 분석 제외)."""
     from matplotlib.patches import Patch
     b = np.asarray(norm_p.boundaries, dtype=float)
     n = len(b) - 1
@@ -50,6 +50,7 @@ def percentile_legend_handles(cmap_p, norm_p):
     for i in range(n - 1, -1, -1):       # 높은 구간부터
         lab = f"{fmt(b[i])} 이상" if i == n - 1 else f"{fmt(b[i])}–{fmt(b[i+1])}"
         handles.append(Patch(facecolor=cmap_p(i), edgecolor="none", label=lab))
+    handles.append(Patch(facecolor=ZERO_COLOR, edgecolor="none", label="접근성 0"))
     handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="분석 제외"))
     return handles
 
@@ -226,11 +227,11 @@ def main():
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=15, fontweight="bold", pad=1)
                 ax.set_axis_off(); ax.set_anchor("N")   # 지도를 셀 상단에 붙임
-        # 오른쪽 아래 작은 세로 범례 1개(직사각형, 테두리 없음)
+        # 오른쪽 아래 세로 범례 1개(직사각형, 테두리 없음, 색칸 붙임)
         fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
                    title="접근성 지수", loc="lower right", bbox_to_anchor=(0.995, 0.02),
-                   fontsize=9, title_fontsize=10, frameon=False, handlelength=1.1,
-                   handleheight=1.1, labelspacing=0.3)
+                   fontsize=15, title_fontsize=17, frameon=False, handlelength=1.8,
+                   handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
         fig.subplots_adjust(top=0.93, bottom=0.01, hspace=-0.15, wspace=0.02)
         plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight"); plt.close(fig)
         print("저장:", out_path)
@@ -259,11 +260,11 @@ def main():
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=16, fontweight="bold", pad=6)
                 ax.set_axis_off()
-        # 오른쪽 아래 작은 세로 범례 1개(직사각형, 테두리 없음)
+        # 오른쪽 아래 세로 범례 1개(직사각형, 테두리 없음, 색칸 붙임)
         fig.legend(handles=percentile_legend_handles(cmap_p, norm_p),
                    title="접근성 지수", loc="lower right", bbox_to_anchor=(0.995, 0.02),
-                   fontsize=10, title_fontsize=11, frameon=False, handlelength=1.1,
-                   handleheight=1.1, labelspacing=0.3)
+                   fontsize=16, title_fontsize=18, frameon=False, handlelength=1.8,
+                   handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
         fig.subplots_adjust(top=0.90, bottom=0.03)
         plt.savefig(out_path, dpi=160, facecolor="white", bbox_inches="tight"); plt.close(fig)
         print("저장:", out_path)
