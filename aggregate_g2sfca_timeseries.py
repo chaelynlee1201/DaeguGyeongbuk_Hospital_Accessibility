@@ -34,7 +34,9 @@ PERDATE_DIR = f"{OUT_DIR}/perdate"
 SIGUNGU_SHP = "data/BND_SIGUNGU_PG/BND_SIGUNGU_PG.shp"
 GRID_SHP = "data/grid_1km_population_daegugyeongbuk/grid_1km_population_daegugyeongbuk.shp"
 EXCLUDED_COLOR = "#d9d9d9"  # 인구 0(분석 제외) 격자 표시색(회색)
-ZERO_COLOR = "#d7301f"      # 접근성=0 격자 표시색(빨강, 급간과 별도 구분)
+ZERO_COLOR = "#d73027"      # 접근성=0 격자 표시색(빨강, 급간과 별도 구분)
+# 접근성 값>0 격자의 5단계 색(낮음→높음)
+CLASS_COLORS = ["#fc8d59", "#fee090", "#e0f3f8", "#91bfdb", "#4575b4"]
 
 PERIODS = {"0900": "09:00 출발", "1200": "12:00 출발"}
 PCTLS = [5, 50, 95]
@@ -263,7 +265,7 @@ def main():
 
     # 등간격(Equal Interval) 단계구분도
     bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
-    cmap_eq = plt.get_cmap("YlGnBu", N_CLASSES)
+    cmap_eq = matplotlib.colors.ListedColormap(CLASS_COLORS)   # 값>0 5단계 지정 팔레트
     norm_eq = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_eq.N)
     plot_percentile_grid(cmap_eq, norm_eq,
                          f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps.png", extend="max")
