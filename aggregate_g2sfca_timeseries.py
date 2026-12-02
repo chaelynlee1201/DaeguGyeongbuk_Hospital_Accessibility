@@ -34,7 +34,7 @@ PERDATE_DIR = f"{OUT_DIR}/perdate"
 SIGUNGU_SHP = "data/BND_SIGUNGU_PG/BND_SIGUNGU_PG.shp"
 GRID_SHP = "data/grid_1km_population_daegugyeongbuk/grid_1km_population_daegugyeongbuk.shp"
 EXCLUDED_COLOR = "#969696"  # 인구 0(분석 제외) 격자 표시색(진한 회색, 파란색과 구분)
-ZERO_COLOR = "#fcbba1"      # 접근성=0 격자 표시색(연한 빨강, 별도 구분)
+ZERO_COLOR = "#fc9272"      # 접근성=0 격자 표시색(빨강, 별도 구분)
 # 접근성 값>0 격자의 5단계 색(낮음→높음): 파란색 sequential (ColorBrewer Blues)
 CLASS_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
 
