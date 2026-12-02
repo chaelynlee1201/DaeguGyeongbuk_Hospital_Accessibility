@@ -308,7 +308,7 @@ def main():
     cmap = plt.get_cmap("OrRd")
     norm = matplotlib.colors.BoundaryNorm(bounds, cmap.N)
     fig = plt.figure(figsize=(18, 8), facecolor="white")
-    side = 0.40
+    side = 0.25   # 좌(빈칸)·우(범례) 동일 폭 → 지도 블록 중앙, 바깥 여백 축소
     gs = fig.add_gridspec(1, len(PERIODS) + 2,
                           width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
     for c, period in enumerate(PERIODS):
@@ -323,7 +323,7 @@ def main():
         ax.set_axis_off(); ax.set_anchor("N")
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
     leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "산정 제외"),
-               title="상대 감소율\n(%)", loc="lower center",
+               title="상대 감소율\n(%)", loc="upper center",
                fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
                handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 14

@@ -295,7 +295,7 @@ def main():
     norm2 = matplotlib.colors.BoundaryNorm(bounds2, cmap2.N)
 
     fig = plt.figure(figsize=(18, 8), facecolor="white")
-    side = 0.40
+    side = 0.25   # 좌(빈칸)·우(범례) 동일 폭 → 지도 블록 중앙, 바깥 여백 축소
     gs = fig.add_gridspec(1, len(PERIODS) + 2,
                           width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
     for c, period in enumerate(PERIODS):
@@ -322,7 +322,7 @@ def main():
     # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조)
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
     leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외"),
-               title="상대 감소율\n중앙값 (%)", loc="lower center",
+               title="상대 감소율\n중앙값 (%)", loc="upper center",
                fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
                handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 14
