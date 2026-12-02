@@ -310,7 +310,7 @@ def main():
     # 지도 2장 비율에 맞춰 figure를 가로로, 범례는 오른쪽 작은 칸에 배치
     fig = plt.figure(figsize=(15, 6.2), facecolor="white")
     gs = fig.add_gridspec(1, len(PERIODS) + 1,
-                          width_ratios=[1] * len(PERIODS) + [0.28], wspace=0.02)
+                          width_ratios=[1] * len(PERIODS) + [0.20], wspace=-0.02)
     for c, period in enumerate(PERIODS):
         ax = fig.add_subplot(gs[0, c])
         g = grids[period]
@@ -330,6 +330,7 @@ def main():
     leg.get_title().set_ha("center")
     fig.subplots_adjust(top=0.95, bottom=0.01, left=0.01, right=0.99)
     out2 = f"{OUT_DIR}/g2sfca_ts_decrease_maps.png"
+    # tight + 좌우 동일 pad → 바깥 흰 여백 좌우 대칭
     plt.savefig(out2, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
     print("저장:", out2)
 

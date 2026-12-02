@@ -297,7 +297,7 @@ def main():
     # 지도 2장 비율에 맞춰 figure, 범례는 오른쪽 작은 칸(아래)
     fig = plt.figure(figsize=(15, 6.2), facecolor="white")
     gs = fig.add_gridspec(1, len(PERIODS) + 1,
-                          width_ratios=[1] * len(PERIODS) + [0.28], wspace=0.02)
+                          width_ratios=[1] * len(PERIODS) + [0.20], wspace=-0.02)
     for c, period in enumerate(PERIODS):
         ax = fig.add_subplot(gs[0, c])
         mrp = mrf_by_period[period]                       # 대구 자치구 세분화
