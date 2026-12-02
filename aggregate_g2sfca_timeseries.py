@@ -34,9 +34,9 @@ PERDATE_DIR = f"{OUT_DIR}/perdate"
 SIGUNGU_SHP = "data/BND_SIGUNGU_PG/BND_SIGUNGU_PG.shp"
 GRID_SHP = "data/grid_1km_population_daegugyeongbuk/grid_1km_population_daegugyeongbuk.shp"
 EXCLUDED_COLOR = "#d9d9d9"  # 인구 0(분석 제외) 격자 표시색(회색)
-ZERO_COLOR = "#d73027"      # 접근성=0 격자 표시색(빨강, 급간과 별도 구분)
-# 접근성 값>0 격자의 5단계 색(낮음→높음)
-CLASS_COLORS = ["#fc8d59", "#fee090", "#e0f3f8", "#91bfdb", "#4575b4"]
+ZERO_COLOR = "#fcbba1"      # 접근성=0 격자 표시색(연한 빨강, 별도 구분)
+# 접근성 값>0 격자의 5단계 색(낮음→높음): 파란색 sequential (ColorBrewer Blues)
+CLASS_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
 
 
 def percentile_legend_handles(cmap_p, norm_p):
