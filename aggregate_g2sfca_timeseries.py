@@ -307,12 +307,12 @@ def main():
     bounds = [0, 20, 40, 60, 80, 100]
     cmap = plt.get_cmap("OrRd")
     norm = matplotlib.colors.BoundaryNorm(bounds, cmap.N)
-    fig = plt.figure(figsize=(18, 8), facecolor="white")
-    side = 0.25   # 좌(빈칸)·우(범례) 동일 폭 → 지도 블록 중앙, 바깥 여백 축소
-    gs = fig.add_gridspec(1, len(PERIODS) + 2,
-                          width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
+    # 지도 2장 비율에 맞춰 figure를 가로로, 범례는 오른쪽 작은 칸에 배치
+    fig = plt.figure(figsize=(15, 6.2), facecolor="white")
+    gs = fig.add_gridspec(1, len(PERIODS) + 1,
+                          width_ratios=[1] * len(PERIODS) + [0.28], wspace=0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c + 1])
+        ax = fig.add_subplot(gs[0, c])
         g = grids[period]
         if len(excluded):
             excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
@@ -320,17 +320,17 @@ def main():
                edgecolor="none", zorder=1, missing_kwds={"color": EXCLUDED_COLOR})
         target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
-        ax.set_axis_off(); ax.set_anchor("N")
+        ax.set_axis_off()
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
     leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "산정 제외"),
-               title="상대 감소율\n(%)", loc="upper center",
-               fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
-               handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
-    leg._legend_box.sep = 14
+               title="상대 감소율\n(%)", loc="lower center",
+               fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
+               handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
+    leg._legend_box.sep = 12
     leg.get_title().set_ha("center")
-    fig.subplots_adjust(top=0.90, bottom=0.03, left=0.015, right=0.985)
+    fig.subplots_adjust(top=0.95, bottom=0.01, left=0.01, right=0.99)
     out2 = f"{OUT_DIR}/g2sfca_ts_decrease_maps.png"
-    plt.savefig(out2, dpi=160, facecolor="white"); plt.close(fig)
+    plt.savefig(out2, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
     print("저장:", out2)
 
     # (지니계수 출력은 일단 제외 — gini/gini_ci/gini_diff_ci 함수는 보존, 필요시 재활성화)

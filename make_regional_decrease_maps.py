@@ -294,12 +294,12 @@ def main():
     cmap2 = plt.get_cmap(CMAP, N_CLASSES)
     norm2 = matplotlib.colors.BoundaryNorm(bounds2, cmap2.N)
 
-    fig = plt.figure(figsize=(18, 8), facecolor="white")
-    side = 0.25   # 좌(빈칸)·우(범례) 동일 폭 → 지도 블록 중앙, 바깥 여백 축소
-    gs = fig.add_gridspec(1, len(PERIODS) + 2,
-                          width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
+    # 지도 2장 비율에 맞춰 figure, 범례는 오른쪽 작은 칸(아래)
+    fig = plt.figure(figsize=(15, 6.2), facecolor="white")
+    gs = fig.add_gridspec(1, len(PERIODS) + 1,
+                          width_ratios=[1] * len(PERIODS) + [0.28], wspace=0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c + 1]); ax.set_anchor("N")
+        ax = fig.add_subplot(gs[0, c])
         mrp = mrf_by_period[period]                       # 대구 자치구 세분화
         mrp.plot(ax=ax, column="val", cmap=cmap2, norm=norm2, edgecolor="#2c2c2c",
                  linewidth=0.9, legend=False, missing_kwds={"color": EXCL_GRAY})
@@ -322,14 +322,14 @@ def main():
     # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조)
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
     leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외"),
-               title="상대 감소율\n중앙값 (%)", loc="upper center",
-               fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
-               handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
-    leg._legend_box.sep = 14
+               title="상대 감소율\n중앙값 (%)", loc="lower center",
+               fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
+               handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
+    leg._legend_box.sep = 12
     leg.get_title().set_ha("center")
-    fig.subplots_adjust(top=0.90, bottom=0.03, left=0.015, right=0.985)
+    fig.subplots_adjust(top=0.95, bottom=0.01, left=0.01, right=0.99)
     outD = f"{OUT_DIR}/regional_decrease_combined.png"
-    plt.savefig(outD, dpi=200, facecolor="white"); plt.close(fig)
+    plt.savefig(outD, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
     print("저장:", outD)
 
 
