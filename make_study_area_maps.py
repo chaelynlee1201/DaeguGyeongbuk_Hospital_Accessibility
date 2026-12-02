@@ -227,8 +227,7 @@ def main():
     ax.scatter(fac_c["cx"], fac_c["cy"], s=fac_c["msize"], facecolor="#c0392b",
                edgecolor="white", linewidth=0.3, alpha=0.55, zorder=3)
     ax.set_xlim(gminx - gmx, gmaxx + gmx); ax.set_ylim(gminy - gmy, gmaxy + gmy)
-    ax.set_title(f"의료시설 및 총의사수 (시설 {len(fac_c):,}개)",
-                 fontsize=18, fontweight="bold", pad=8)
+    ax.set_title("의료시설 및 총의사수", fontsize=18, fontweight="bold", pad=8)
     ax.set_axis_off()
     # 범례: 대표 의사수 3개 원 크기
     import math
