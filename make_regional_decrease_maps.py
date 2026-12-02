@@ -45,7 +45,20 @@ TARGET_CODES = DAEGU_CODES + GYEONGBUK_CODES
 N_CLASSES = 5
 CMAP = "OrRd"
 
+EXCL_GRAY = "#bdbdbd"   # 산정 제외(값 없음) 표시 회색
 os.makedirs(OUT_DIR, exist_ok=True)
+
+
+def classed_legend_handles(bounds, cmap, n, excluded_label="산정 제외"):
+    """등간격 구간 직사각형 범례 핸들(높은 구간→낮은 구간 → 회색 제외). 분위 지도와 동일 구조."""
+    from matplotlib.patches import Patch
+    b = np.asarray(bounds, dtype=float)
+    handles = []
+    for i in range(n - 1, -1, -1):
+        handles.append(Patch(facecolor=cmap(i), edgecolor="none",
+                             label=f"{b[i]:.0f}–{b[i+1]:.0f}"))
+    handles.append(Patch(facecolor=EXCL_GRAY, edgecolor="none", label=excluded_label))
+    return handles
 
 
 def label_point(geom):
@@ -281,13 +294,15 @@ def main():
     cmap2 = plt.get_cmap(CMAP, N_CLASSES)
     norm2 = matplotlib.colors.BoundaryNorm(bounds2, cmap2.N)
 
-    fig = plt.figure(figsize=(16, 8), facecolor="white")
-    gs = fig.add_gridspec(2, len(PERIODS), height_ratios=[1, 0.06], wspace=0.02, hspace=0.0)
+    fig = plt.figure(figsize=(18, 8), facecolor="white")
+    side = 0.40
+    gs = fig.add_gridspec(1, len(PERIODS) + 2,
+                          width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c]); ax.set_anchor("S")   # 지도를 셀 하단에 붙여 범례와 간격 축소
+        ax = fig.add_subplot(gs[0, c + 1]); ax.set_anchor("N")
         mrp = mrf_by_period[period]                       # 대구 자치구 세분화
         mrp.plot(ax=ax, column="val", cmap=cmap2, norm=norm2, edgecolor="#2c2c2c",
-                 linewidth=0.9, legend=False, missing_kwds={"color": "#eeeeee"})
+                 linewidth=0.9, legend=False, missing_kwds={"color": EXCL_GRAY})
         # 대구광역시 외곽 진한 테두리(자치구 경계 위에 전체 윤곽)
         gpd.GeoSeries([daegu_geom], crs=mrp.crs).boundary.plot(ax=ax, color="#111111",
                                                                linewidth=3.0, zorder=4)
@@ -304,15 +319,17 @@ def main():
                         path_effects=[pe.withStroke(linewidth=2.6, foreground="white")])
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
-    cax = fig.add_subplot(gs[1, :]); cax.set_axis_off(); cax.set_anchor("N")
-    sm = matplotlib.cm.ScalarMappable(norm=norm2, cmap=cmap2); sm.set_array([])
-    cb = fig.colorbar(sm, ax=cax, orientation="horizontal", fraction=0.9, aspect=40, pad=0.0)
-    cb.set_label("상대 감소율 중앙값 (%)", fontsize=15)
-    cb.set_ticks(bounds2); cb.set_ticklabels([f"{b:.0f}" for b in bounds2])
-    cb.ax.tick_params(labelsize=13)
-    fig.subplots_adjust(top=0.95, bottom=0.04, left=0.01, right=0.99)
+    # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조)
+    lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
+    leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외"),
+               title="상대 감소율\n중앙값 (%)", loc="lower center",
+               fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
+               handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
+    leg._legend_box.sep = 14
+    leg.get_title().set_ha("center")
+    fig.subplots_adjust(top=0.90, bottom=0.03, left=0.015, right=0.985)
     outD = f"{OUT_DIR}/regional_decrease_combined.png"
-    plt.savefig(outD, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.02); plt.close(fig)
+    plt.savefig(outD, dpi=200, facecolor="white"); plt.close(fig)
     print("저장:", outD)
 
 

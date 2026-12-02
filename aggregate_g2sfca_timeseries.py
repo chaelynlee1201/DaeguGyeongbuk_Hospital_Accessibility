@@ -54,6 +54,19 @@ def percentile_legend_handles(cmap_p, norm_p):
     handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="분석 제외"))
     return handles
 
+
+def classed_legend_handles(bounds, cmap, excluded_label="산정 제외"):
+    """등간격 구간 직사각형 범례 핸들(높은 구간→낮은 구간 → 회색 제외). 분위 지도와 동일 구조."""
+    from matplotlib.patches import Patch
+    b = np.asarray(bounds, dtype=float)
+    n = len(b) - 1
+    handles = []
+    for i in range(n - 1, -1, -1):
+        handles.append(Patch(facecolor=cmap(i / (n - 1)), edgecolor="none",
+                             label=f"{b[i]:.0f}–{b[i+1]:.0f}"))
+    handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label=excluded_label))
+    return handles
+
 PERIODS = {"0900": "09:00 출발", "1200": "12:00 출발"}
 PCTLS = [5, 50, 95]
 # 계산 백분위수(q) → (표시명, 초과확률 기준 P-코드)
@@ -289,37 +302,35 @@ def main():
     plot_percentile_grid_sharedlegend(cmap_eq, norm_eq,
                          f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_sharedlegend.png", extend="max")
 
-    # ── (2) 시간대별 상대 감소율(%) 가로 합본 + 하단 가로 범례 (combined 스타일) ──
+    # ── (2) 시간대별 상대 감소율(%) 가로 합본 — [빈칸|지도|범례] (분위 지도와 동일 범례 구조) ──
     SUBT = {"0900": "09:00 기준", "1200": "12:00 기준"}
     bounds = [0, 20, 40, 60, 80, 100]
     cmap = plt.get_cmap("OrRd")
     norm = matplotlib.colors.BoundaryNorm(bounds, cmap.N)
-    fig = plt.figure(figsize=(16, 8), facecolor="white")
-    gs = fig.add_gridspec(2, len(PERIODS), height_ratios=[1, 0.06], wspace=0.02, hspace=0.0)
+    fig = plt.figure(figsize=(18, 8), facecolor="white")
+    side = 0.40
+    gs = fig.add_gridspec(1, len(PERIODS) + 2,
+                          width_ratios=[side] + [1] * len(PERIODS) + [side], wspace=0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c]); ax.set_anchor("S")   # 지도를 셀 하단에 붙여 범례와 간격 축소
+        ax = fig.add_subplot(gs[0, c + 1])
         g = grids[period]
         if len(excluded):
             excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
         g.plot(ax=ax, column="dec_pct", cmap=cmap, norm=norm, legend=False,
                edgecolor="none", zorder=1, missing_kwds={"color": EXCLUDED_COLOR})
         target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
-        if c == 0:
-            ax.legend(handles=[Patch(facecolor=EXCLUDED_COLOR, edgecolor="none",
-                                     label="인구 0 또는 상위5%(P05)=0 (산정 제외)")],
-                      loc="lower left", fontsize=10, frameon=True)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
-        ax.set_axis_off()
-    # 하단 가로 공통 범례
-    cax = fig.add_subplot(gs[1, :]); cax.set_axis_off(); cax.set_anchor("N")
-    sm = matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap); sm.set_array([])
-    cb = fig.colorbar(sm, ax=cax, orientation="horizontal", fraction=0.9, aspect=40, pad=0.0)
-    cb.set_label("상대 감소율 (%)", fontsize=15)
-    cb.set_ticks(bounds); cb.set_ticklabels([f"{b:.0f}" for b in bounds])
-    cb.ax.tick_params(labelsize=13)
-    fig.subplots_adjust(top=0.95, bottom=0.04, left=0.01, right=0.99)
+        ax.set_axis_off(); ax.set_anchor("N")
+    lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
+    leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "산정 제외"),
+               title="상대 감소율\n(%)", loc="lower center",
+               fontsize=15, title_fontsize=16, frameon=False, handlelength=1.8,
+               handleheight=1.8, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
+    leg._legend_box.sep = 14
+    leg.get_title().set_ha("center")
+    fig.subplots_adjust(top=0.90, bottom=0.03, left=0.015, right=0.985)
     out2 = f"{OUT_DIR}/g2sfca_ts_decrease_maps.png"
-    plt.savefig(out2, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.02); plt.close(fig)
+    plt.savefig(out2, dpi=160, facecolor="white"); plt.close(fig)
     print("저장:", out2)
 
     # (지니계수 출력은 일단 제외 — gini/gini_ci/gini_diff_ci 함수는 보존, 필요시 재활성화)
