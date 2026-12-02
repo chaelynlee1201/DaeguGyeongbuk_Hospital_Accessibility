@@ -294,12 +294,13 @@ def main():
     cmap2 = plt.get_cmap(CMAP, N_CLASSES)
     norm2 = matplotlib.colors.BoundaryNorm(bounds2, cmap2.N)
 
-    # 지도 2장 비율에 맞춰 figure, 범례는 오른쪽 작은 칸(아래)
+    # [빈칸 | 지도 | 범례] — 좌측 빈칸 = 우측 범례칸 폭 → 지도 기준 좌우 여백 동일(가운데 정렬)
     fig = plt.figure(figsize=(15, 6.2), facecolor="white")
-    gs = fig.add_gridspec(1, len(PERIODS) + 1,
-                          width_ratios=[1] * len(PERIODS) + [0.20], wspace=-0.02)
+    legw = 0.20
+    gs = fig.add_gridspec(1, len(PERIODS) + 2,
+                          width_ratios=[legw] + [1] * len(PERIODS) + [legw], wspace=-0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c])
+        ax = fig.add_subplot(gs[0, c + 1])
         mrp = mrf_by_period[period]                       # 대구 자치구 세분화
         mrp.plot(ax=ax, column="val", cmap=cmap2, norm=norm2, edgecolor="#2c2c2c",
                  linewidth=0.9, legend=False, missing_kwds={"color": EXCL_GRAY})
@@ -327,9 +328,9 @@ def main():
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 12
     leg.get_title().set_ha("center")
-    fig.subplots_adjust(top=0.95, bottom=0.01, left=0.01, right=0.99)
+    fig.subplots_adjust(top=0.96, bottom=0.03, left=0.01, right=0.99)
     outD = f"{OUT_DIR}/regional_decrease_combined.png"
-    plt.savefig(outD, dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
+    plt.savefig(outD, dpi=200, facecolor="white"); plt.close(fig)
     print("저장:", outD)
 
 

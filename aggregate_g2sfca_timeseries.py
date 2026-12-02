@@ -307,12 +307,13 @@ def main():
     bounds = [0, 20, 40, 60, 80, 100]
     cmap = plt.get_cmap("OrRd")
     norm = matplotlib.colors.BoundaryNorm(bounds, cmap.N)
-    # 지도 2장 비율에 맞춰 figure를 가로로, 범례는 오른쪽 작은 칸에 배치
+    # [빈칸 | 지도 | 범례] — 좌측 빈칸 = 우측 범례칸 폭 → 지도 기준 좌우 여백 동일(가운데 정렬)
     fig = plt.figure(figsize=(15, 6.2), facecolor="white")
-    gs = fig.add_gridspec(1, len(PERIODS) + 1,
-                          width_ratios=[1] * len(PERIODS) + [0.20], wspace=-0.02)
+    legw = 0.20
+    gs = fig.add_gridspec(1, len(PERIODS) + 2,
+                          width_ratios=[legw] + [1] * len(PERIODS) + [legw], wspace=-0.02)
     for c, period in enumerate(PERIODS):
-        ax = fig.add_subplot(gs[0, c])
+        ax = fig.add_subplot(gs[0, c + 1])
         g = grids[period]
         if len(excluded):
             excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
@@ -328,10 +329,10 @@ def main():
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 12
     leg.get_title().set_ha("center")
-    fig.subplots_adjust(top=0.95, bottom=0.01, left=0.01, right=0.99)
+    # tight 크롭 금지(범례까지 크롭돼 지도가 안 가운데 옴) → 수동 여백, 상하만 bbox로 다듬지 않음
+    fig.subplots_adjust(top=0.96, bottom=0.03, left=0.01, right=0.99)
     out2 = f"{OUT_DIR}/g2sfca_ts_decrease_maps.png"
-    # tight + 좌우 동일 pad → 바깥 흰 여백 좌우 대칭
-    plt.savefig(out2, dpi=160, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
+    plt.savefig(out2, dpi=160, facecolor="white"); plt.close(fig)
     print("저장:", out2)
 
     # (지니계수 출력은 일단 제외 — gini/gini_ci/gini_diff_ci 함수는 보존, 필요시 재활성화)
