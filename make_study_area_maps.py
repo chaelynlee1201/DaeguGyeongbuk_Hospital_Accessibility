@@ -146,6 +146,34 @@ def main():
     bx, by = (bmaxx - bminx) * 0.05, (bmaxy - bminy) * 0.05
     ax.set_xlim(bminx - bx, bmaxx + bx); ax.set_ylim(bminy - by, bmaxy + by)
     ax.set_axis_off()
+
+    # 원 크기 범례(총의사수) — 지도 오른쪽 아래
+    legvals = sorted({int(round(v)) for v in [max(1, dmax * 0.1), dmax * 0.4, dmax] if v >= 1})
+    leg_handles = [Line2D([0], [0], marker="o", color="none", markerfacecolor="#c0392b",
+                          alpha=0.55, markeredgecolor="white",
+                          markersize=math.sqrt(8 + (v / dmax) * 900), label=f"의사 {v}명")
+                   for v in legvals]
+    leg = ax.legend(handles=leg_handles, loc="lower right", fontsize=13, frameon=True,
+                    title="총의사수", title_fontsize=14, labelspacing=1.6, borderpad=1.0,
+                    handletextpad=1.2, framealpha=0.9)
+    leg.set_zorder(6)
+
+    # 방위표(N, 오른쪽 위) · 축척(20km, 왼쪽 아래) — 좌표계 EPSG:5179(m)
+    x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
+    nx, ny = 0.95, 0.90
+    ax.annotate("", xy=(nx, ny + 0.07), xytext=(nx, ny), xycoords="axes fraction",
+                arrowprops=dict(arrowstyle="-|>", color="#1a1a1a", lw=2), zorder=6)
+    ax.text(nx, ny + 0.085, "N", transform=ax.transAxes, ha="center", va="bottom",
+            fontsize=14, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+    sb = 20000
+    sx = x0 + (x1 - x0) * 0.05; sy = y0 + (y1 - y0) * 0.05
+    ax.plot([sx, sx + sb], [sy, sy], color="#1a1a1a", lw=3, solid_capstyle="butt", zorder=6)
+    ax.text(sx + sb / 2, sy + (y1 - y0) * 0.012, "20 km", ha="center", va="bottom",
+            fontsize=13, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+    ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
+
     plt.tight_layout()
     out2 = f"{OUT_DIR}/medical_facilities_supply.png"
     plt.savefig(out2, dpi=200, facecolor="white", bbox_inches="tight"); plt.close(fig)
