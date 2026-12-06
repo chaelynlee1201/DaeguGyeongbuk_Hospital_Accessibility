@@ -139,14 +139,21 @@ def regional_stat(period, assign):
     return med, df
 
 
+# 라벨 겹침 보정(EPSG:5179 m; +x=동, +y=북). 렌더 확인 후 값 미세조정.
+NUDGE_MAIN = {"경산시": (4000, -3000)}                         # 대구 라벨과 분리
+NUDGE_DAEGU = {"서구": (-2500, 300), "중구": (1200, 1200),     # 서구↔중구 분리
+               "남구": (1800, 600), "달서구": (-2500, -2000)}  # 남구↔달서구 분리
+
+
 def draw_main(ax, mr, cmap, norm, label_fs, show_box=True, box_bounds=None):
     """메인 지도(9개 지역) 그리기."""
     mr.plot(ax=ax, column="val", cmap=cmap, norm=norm, edgecolor="#2c2c2c",
             linewidth=1.2, legend=False, missing_kwds={"color": "#eeeeee"})
     for _, r in mr.iterrows():
         c = label_point(r.geometry)
+        dx, dy = NUDGE_MAIN.get(r["SIGUNGU_NM"], (0, 0))
         lab = r["SIGUNGU_NM"] + (f"\n{r['val']:.0f}%" if pd.notna(r["val"]) else "")
-        ax.annotate(lab, xy=(c.x, c.y), ha="center", va="center", fontsize=label_fs,
+        ax.annotate(lab, xy=(c.x + dx, c.y + dy), ha="center", va="center", fontsize=label_fs,
                     fontweight="bold", color="#1a1a1a",
                     path_effects=[pe.withStroke(linewidth=3.5, foreground="white")])
     if show_box and box_bounds is not None:
@@ -162,9 +169,10 @@ def draw_daegu(ax, dd, cmap, norm, label_fs, red_border=True):
             linewidth=0.9, legend=False, missing_kwds={"color": "#eeeeee"})
     for _, r in dd.iterrows():
         c = label_point(r.geometry)
+        dx, dy = NUDGE_DAEGU.get(r["SIGUNGU_NM"], (0, 0))
         lab = r["SIGUNGU_NM"].replace("군위군", "군위").replace("달성군", "달성") \
               + (f"\n{r['val']:.0f}%" if pd.notna(r["val"]) else "")
-        ax.annotate(lab, xy=(c.x, c.y), ha="center", va="center", fontsize=label_fs,
+        ax.annotate(lab, xy=(c.x + dx, c.y + dy), ha="center", va="center", fontsize=label_fs,
                     fontweight="bold", color="#1a1a1a",
                     path_effects=[pe.withStroke(linewidth=2.2, foreground="white")])
     if red_border:
