@@ -42,6 +42,7 @@ PALETTES = ["YlGnBu", "YlGn", "GnBu", "BuGn", "PuBuGn", "viridis", "cividis"]
 # 지정 hex 팔레트(ColorBrewer 5-class). 등록된 이름은 sampling 대신 이 hex를 그대로 사용.
 PALETTE_HEX = {
     "YlGnBu": ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"],  # 낮음→높음
+    "YlGn":   ["#ffffcc", "#c2e699", "#78c679", "#31a354", "#006837"],  # 낮음→높음
 }
 # 지역 라벨용 코드(대구=통합 1라벨, 경북=시·군 개별)
 DAEGU_CODES = ["22010", "22020", "22030", "22040", "22050", "22060", "22070", "22510", "22520"]
