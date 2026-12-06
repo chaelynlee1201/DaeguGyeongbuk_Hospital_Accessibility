@@ -49,7 +49,7 @@ EXCL_GRAY = "#bdbdbd"   # 산정 제외(값 없음) 표시 회색
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
-def classed_legend_handles(bounds, cmap, n, excluded_label="산정 제외"):
+def classed_legend_handles(bounds, cmap, n, excluded_label="산정 제외", include_excluded=True):
     """등간격 구간 직사각형 범례 핸들(높은 구간→낮은 구간 → 회색 제외). 분위 지도와 동일 구조."""
     from matplotlib.patches import Patch
     b = np.asarray(bounds, dtype=float)
@@ -57,7 +57,8 @@ def classed_legend_handles(bounds, cmap, n, excluded_label="산정 제외"):
     for i in range(n - 1, -1, -1):
         handles.append(Patch(facecolor=cmap(i), edgecolor="none",
                              label=f"{b[i]:.0f}–{b[i+1]:.0f}"))
-    handles.append(Patch(facecolor=EXCL_GRAY, edgecolor="none", label=excluded_label))
+    if include_excluded:
+        handles.append(Patch(facecolor=EXCL_GRAY, edgecolor="none", label=excluded_label))
     return handles
 
 
@@ -67,6 +68,36 @@ def label_point(geom):
     if g.geom_type == "MultiPolygon":
         g = max(g.geoms, key=lambda p: p.area)
     return g.representative_point()
+
+
+def _nice_len(width_m):
+    """축척 막대 길이: 지도 폭의 약 28% 이하에서 가장 큰 '깔끔한' 거리(m)."""
+    target = width_m * 0.28
+    cands = [5000, 10000, 20000, 25000, 50000, 100000]
+    ok = [c for c in cands if c <= target]
+    return ok[-1] if ok else cands[0]
+
+
+def add_north_arrow(ax, loc=(0.93, 0.86)):
+    """방위표(N, 북쪽 위) — 축(ax)당 1개."""
+    x, y = loc
+    ax.annotate("", xy=(x, y + 0.10), xytext=(x, y), xycoords="axes fraction",
+                arrowprops=dict(arrowstyle="-|>", color="#1a1a1a", lw=2), zorder=6)
+    ax.text(x, y + 0.115, "N", transform=ax.transAxes, ha="center", va="bottom",
+            fontsize=11, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+
+
+def add_scale_bar(ax, loc=(0.06, 0.05)):
+    """축척 막대 — 축(ax)당 1개. 좌표계는 미터(EPSG:5179)."""
+    x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
+    L = _nice_len(x1 - x0)
+    bx = x0 + (x1 - x0) * loc[0]; by = y0 + (y1 - y0) * loc[1]
+    ax.plot([bx, bx + L], [by, by], color="#1a1a1a", lw=3, solid_capstyle="butt", zorder=6)
+    ax.text(bx + L / 2, by + (y1 - y0) * 0.015, f"{int(L / 1000)} km",
+            ha="center", va="bottom", fontsize=9, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+    ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
 
 
 def set_korean_font():
@@ -191,7 +222,7 @@ def main():
             ax_cb.set_axis_off()
             sm = matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap); sm.set_array([])
             cb = fig.colorbar(sm, ax=ax_cb, orientation="vertical", fraction=0.6, aspect=16, pad=0.05)
-            cb.set_label("상대 감소율 중앙값 (%)", fontsize=15)
+            cb.set_label("불확실성 중앙값 (%)", fontsize=15)
             cb.set_ticks(bounds); cb.set_ticklabels([f"{b:.0f}" for b in bounds])
             cb.ax.tick_params(labelsize=13)
 
@@ -202,6 +233,7 @@ def main():
         fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
         draw_main(ax, mr, cmap, norm, label_fs=17, show_box=True,
                   box_bounds=(dminx, dminy, dmaxx, dmaxy))
+        add_north_arrow(ax); add_scale_bar(ax)
         draw_daegu(ax_in, dd, cmap, norm, label_fs=11)
         add_vlegend(fig, ax_cb)
         # 삽도 축척 = 메인 대구 × 확대배율
@@ -237,6 +269,7 @@ def main():
             ax.annotate(lab, xy=(c.x, c.y), ha="center", va="center", fontsize=fs,
                         fontweight="bold", color="#1a1a1a",
                         path_effects=[pe.withStroke(linewidth=3, foreground="white")])
+        add_north_arrow(ax); add_scale_bar(ax)
         ax.set_axis_off()
         add_vlegend(fig, ax_cb)
         outB = f"{OUT_DIR}/regional_decrease_{period}_noinset.png"
@@ -249,6 +282,7 @@ def main():
         ax = fig.add_subplot(gs[0, 0]); ax_cb = fig.add_subplot(gs[0, 1])
         fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
         draw_main(ax, mr, cmap, norm, label_fs=19, show_box=False)
+        add_north_arrow(ax); add_scale_bar(ax)
         add_vlegend(fig, ax_cb)
         fig.canvas.draw()
         fig_w_in, fig_h_in = fig.get_size_inches()
@@ -318,12 +352,16 @@ def main():
             ax.annotate(r["SIGUNGU_NM"], xy=(lx, ly), ha="center", va="center",
                         fontsize=(9 if is_daegu else 15), fontweight="bold", color="#1a1a1a",
                         path_effects=[pe.withStroke(linewidth=2.6, foreground="white")])
+        if c == len(PERIODS) - 1:   # 지도당 1개: 마지막(우측) 패널
+            add_north_arrow(ax); add_scale_bar(ax)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
-    # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조)
+    # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조). 산정 제외 격자가 없으면 회색 칸 생략
+    has_excluded = any(mrf_by_period[p]["val"].isna().any() for p in PERIODS)
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
-    leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외"),
-               title="상대 감소율\n중앙값 (%)", loc="lower center",
+    leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외",
+                                                     include_excluded=has_excluded),
+               title="불확실성\n중앙값 (%)", loc="lower center",
                fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 12

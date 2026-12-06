@@ -33,10 +33,15 @@ OUT_DIR = "data/g2sfca_timeseries" if D0_MIN == 60 else f"data/g2sfca_timeseries
 PERDATE_DIR = f"{OUT_DIR}/perdate"
 SIGUNGU_SHP = "data/BND_SIGUNGU_PG/BND_SIGUNGU_PG.shp"
 GRID_SHP = "data/grid_1km_population_daegugyeongbuk/grid_1km_population_daegugyeongbuk.shp"
-EXCLUDED_COLOR = "#969696"  # 인구 0(분석 제외) 격자 표시색(진한 회색, 파란색과 구분)
+EXCLUDED_COLOR = "#b0b0b0"  # 인구 0(분석 제외) 격자 표시색(회색, 색상 팔레트와 구분)
 ZERO_COLOR = "#fc9272"      # 접근성=0 격자 표시색(빨강, 별도 구분)
-# 접근성 값>0 격자의 5단계 색(낮음→높음): 파란색 sequential (ColorBrewer Blues)
-CLASS_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"]
+# 접근성 값>0 격자의 5단계 단계구분 색: 아래 PALETTES의 named colormap을 N단계로 샘플링해 사용
+# (비교용으로 여러 팔레트를 모두 출력; 대표 팔레트는 PALETTE_MAIN)
+PALETTE_MAIN = "YlGnBu"
+PALETTES = ["YlGnBu", "YlGn", "GnBu", "BuGn", "PuBuGn", "viridis", "cividis"]
+# 지역 라벨용 코드(대구=통합 1라벨, 경북=시·군 개별)
+DAEGU_CODES = ["22010", "22020", "22030", "22040", "22050", "22060", "22070", "22510", "22520"]
+GYEONGBUK_CODES = ["37050", "37030", "37070", "37100", "37560", "37570", "37580", "37590"]
 
 
 def percentile_legend_handles(cmap_p, norm_p):
@@ -50,12 +55,12 @@ def percentile_legend_handles(cmap_p, norm_p):
     for i in range(n - 1, -1, -1):       # 높은 구간부터
         lab = f"{fmt(b[i])} 이상" if i == n - 1 else f"{fmt(b[i])}–{fmt(b[i+1])}"
         handles.append(Patch(facecolor=cmap_p(i), edgecolor="none", label=lab))
-    handles.append(Patch(facecolor=ZERO_COLOR, edgecolor="none", label="접근성 0"))
+    handles.append(Patch(facecolor=ZERO_COLOR, edgecolor="none", label="0"))
     handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label="분석 제외"))
     return handles
 
 
-def classed_legend_handles(bounds, cmap, excluded_label="산정 제외"):
+def classed_legend_handles(bounds, cmap, excluded_label="산정 제외", include_excluded=True):
     """등간격 구간 직사각형 범례 핸들(높은 구간→낮은 구간 → 회색 제외). 분위 지도와 동일 구조."""
     from matplotlib.patches import Patch
     b = np.asarray(bounds, dtype=float)
@@ -64,8 +69,71 @@ def classed_legend_handles(bounds, cmap, excluded_label="산정 제외"):
     for i in range(n - 1, -1, -1):
         handles.append(Patch(facecolor=cmap(i / (n - 1)), edgecolor="none",
                              label=f"{b[i]:.0f}–{b[i+1]:.0f}"))
-    handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label=excluded_label))
+    if include_excluded:
+        handles.append(Patch(facecolor=EXCLUDED_COLOR, edgecolor="none", label=excluded_label))
     return handles
+
+
+def _largest_part(geom):
+    g = geom
+    if g.geom_type == "MultiPolygon":
+        g = max(g.geoms, key=lambda p: p.area)
+    return g
+
+
+def region_label_rows(target_gdf):
+    """지역 라벨 (이름, x, y) 목록. 대구는 자치구 통합 1개 라벨, 경북은 시·군 개별."""
+    rows = []
+    dg = target_gdf[target_gdf["SIGUNGU_CD"].isin(DAEGU_CODES)]
+    if len(dg):
+        geom = dg.union_all() if hasattr(dg, "union_all") else dg.unary_union
+        pt = _largest_part(geom).representative_point()
+        rows.append(("대구광역시", pt.x, pt.y))
+    for _, r in target_gdf[target_gdf["SIGUNGU_CD"].isin(GYEONGBUK_CODES)].iterrows():
+        pt = _largest_part(r.geometry).representative_point()
+        x, y = pt.x, pt.y
+        if r["SIGUNGU_CD"] == "37560":   # 청도군: 라벨 남서쪽으로 이동(경계 밖 치우침 방지)
+            x -= 4000; y -= 4000
+        rows.append((r["SIGUNGU_NM"], x, y))
+    return rows
+
+
+def draw_region_labels(ax, rows, fs):
+    """지역 라벨을 흰색 테두리와 함께 그린다(경계·배경과 구분)."""
+    for nm, x, y in rows:
+        ax.annotate(nm, xy=(x, y), ha="center", va="center", fontsize=fs,
+                    fontweight="bold", color="#1a1a1a",
+                    path_effects=[pe.withStroke(linewidth=2.6, foreground="white")])
+
+
+def _nice_len(width_m):
+    """축척 막대 길이: 지도 폭의 약 28% 이하에서 가장 큰 '깔끔한' 거리(m)."""
+    target = width_m * 0.28
+    cands = [5000, 10000, 20000, 25000, 50000, 100000]
+    ok = [c for c in cands if c <= target]
+    return ok[-1] if ok else cands[0]
+
+
+def add_north_arrow(ax, loc=(0.93, 0.86)):
+    """방위표(N, 북쪽 위) — 축(ax)당 1개. transAxes 좌표."""
+    x, y = loc
+    ax.annotate("", xy=(x, y + 0.10), xytext=(x, y), xycoords="axes fraction",
+                arrowprops=dict(arrowstyle="-|>", color="#1a1a1a", lw=2), zorder=6)
+    ax.text(x, y + 0.115, "N", transform=ax.transAxes, ha="center", va="bottom",
+            fontsize=11, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+
+
+def add_scale_bar(ax, loc=(0.06, 0.05)):
+    """축척 막대 — 축(ax)당 1개. 좌표계는 미터(EPSG:5179) 가정."""
+    x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
+    L = _nice_len(x1 - x0)
+    bx = x0 + (x1 - x0) * loc[0]; by = y0 + (y1 - y0) * loc[1]
+    ax.plot([bx, bx + L], [by, by], color="#1a1a1a", lw=3, solid_capstyle="butt", zorder=6)
+    ax.text(bx + L / 2, by + (y1 - y0) * 0.015, f"{int(L / 1000)} km",
+            ha="center", va="bottom", fontsize=9, fontweight="bold", zorder=6,
+            path_effects=[pe.withStroke(linewidth=2, foreground="white")])
+    ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
 
 PERIODS = {"0900": "09:00 출발", "1200": "12:00 출발"}
 PCTLS = [5, 50, 95]
@@ -180,6 +248,7 @@ def main():
     demand0.index = demand0.index.astype(str)
     crs = demand0.crs
     target = sigungu[sigungu["SIGUNGU_CD"].isin(TARGET_CODES)].to_crs(crs)
+    region_rows = region_label_rows(target)   # 지역 라벨 좌표(대구 통합 + 경북 시·군)
     excluded = load_excluded().to_crs(crs)
     print(f"인구 0(분석 제외) 격자: {len(excluded)}개 (회색 표시)")
 
@@ -238,6 +307,9 @@ def main():
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+                draw_region_labels(ax, region_rows, fs=8)
+                if r == len(PERIODS) - 1 and c == len(PCTLS) - 1:   # 지도당 1개: 우하단 패널
+                    add_north_arrow(ax); add_scale_bar(ax)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=15, fontweight="bold", pad=4)
@@ -277,6 +349,9 @@ def main():
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+                draw_region_labels(ax, region_rows, fs=8)
+                if r == len(PERIODS) - 1 and c == len(PCTLS) - 1:   # 지도당 1개: 우하단 패널
+                    add_north_arrow(ax); add_scale_bar(ax)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
                              fontsize=16, fontweight="bold", pad=6)
@@ -292,14 +367,23 @@ def main():
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
-    # 등간격(Equal Interval) 단계구분도
+    # 등간격(Equal Interval) 단계구분도 — 여러 색상 팔레트를 모두 출력(비교용)
     bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
-    cmap_eq = matplotlib.colors.ListedColormap(CLASS_COLORS)   # 값>0 5단계 지정 팔레트
-    norm_eq = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_eq.N)
-    plot_percentile_grid(cmap_eq, norm_eq,
-                         f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps.png", extend="max")
-    # 공통 범례 1개 버전(추가)
-    plot_percentile_grid_sharedlegend(cmap_eq, norm_eq,
+
+    def make_cmap(pname):
+        base = plt.get_cmap(pname, N_CLASSES)
+        return matplotlib.colors.ListedColormap([base(i) for i in range(N_CLASSES)])
+
+    for pname in PALETTES:
+        cmap_eq = make_cmap(pname)
+        norm_eq = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_eq.N)
+        suffix = "" if pname == PALETTE_MAIN else f"_{pname}"   # 대표 팔레트는 기본 파일명
+        plot_percentile_grid(cmap_eq, norm_eq,
+                             f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps{suffix}.png", extend="max")
+    # 대표 팔레트는 공통 범례 1개 버전도 출력
+    cmap_main = make_cmap(PALETTE_MAIN)
+    norm_main = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_main.N)
+    plot_percentile_grid_sharedlegend(cmap_main, norm_main,
                          f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_sharedlegend.png", extend="max")
 
     # ── (2) 시간대별 상대 감소율(%) 가로 합본 — [빈칸|지도|범례] (분위 지도와 동일 범례 구조) ──
@@ -320,11 +404,14 @@ def main():
         g.plot(ax=ax, column="dec_pct", cmap=cmap, norm=norm, legend=False,
                edgecolor="none", zorder=1, missing_kwds={"color": EXCLUDED_COLOR})
         target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+        draw_region_labels(ax, region_rows, fs=11)
+        if c == len(PERIODS) - 1:   # 지도당 1개: 마지막(우측) 패널
+            add_north_arrow(ax); add_scale_bar(ax)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
     leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "산정 제외"),
-               title="상대 감소율\n(%)", loc="lower center",
+               title="불확실성\n(%)", loc="lower center",
                fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
     leg._legend_box.sep = 12
