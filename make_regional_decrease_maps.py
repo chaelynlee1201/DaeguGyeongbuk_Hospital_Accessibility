@@ -356,6 +356,12 @@ def main():
                 lx -= 4000; ly -= 4000
             elif r["SIGUNGU_CD"] == "37560":    # 청도군: 라벨을 남서쪽으로 이동
                 lx -= 4000; ly -= 4000
+            elif r["SIGUNGU_CD"] == "22010":    # 중구: 오른쪽으로
+                lx += 3000
+            elif r["SIGUNGU_CD"] == "22070":    # 달서구: 왼쪽으로
+                lx -= 3000
+            elif r["SIGUNGU_CD"] == "37100":    # 경산시: 오른쪽으로
+                lx += 5000
             is_daegu = r["SIGUNGU_CD"].startswith("22")
             ax.annotate(r["SIGUNGU_NM"], xy=(lx, ly), ha="center", va="center",
                         fontsize=(9 if is_daegu else 15), fontweight="bold", color="#1a1a1a",
@@ -365,10 +371,15 @@ def main():
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
     # 오른쪽 세로 직사각형 범례(분위 지도와 동일 구조). 산정 제외 격자가 없으면 회색 칸 생략
+    from matplotlib.patches import Patch
     has_excluded = any(mrf_by_period[p]["val"].isna().any() for p in PERIODS)
+    leg_handles = classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외",
+                                         include_excluded=has_excluded)
+    # 맨 아래: 대구광역시 외곽 진한 테두리 표시(지도의 두꺼운 윤곽선과 동일 의미)
+    leg_handles.append(Patch(facecolor="none", edgecolor="#111111", linewidth=2.5,
+                             label="대구광역시"))
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
-    leg = lax.legend(handles=classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외",
-                                                     include_excluded=has_excluded),
+    leg = lax.legend(handles=leg_handles,
                title="불확실성\n중앙값 (%)", loc="lower center",
                fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
