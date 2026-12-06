@@ -313,7 +313,7 @@ def main():
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
                 draw_region_labels(ax, region_rows, fs=8)
-                if r == len(PERIODS) - 1 and c == len(PCTLS) - 1:   # 지도당 1개: 우하단 패널
+                if r == 0 and c == 0:   # 지도당 1개: 맨 왼쪽 첫(좌상단) 패널
                     add_north_arrow(ax); add_scale_bar(ax)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
@@ -355,7 +355,7 @@ def main():
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
                 target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
                 draw_region_labels(ax, region_rows, fs=8)
-                if r == len(PERIODS) - 1 and c == len(PCTLS) - 1:   # 지도당 1개: 우하단 패널
+                if r == 0 and c == 0:   # 지도당 1개: 맨 왼쪽 첫(좌상단) 패널
                     add_north_arrow(ax); add_scale_bar(ax)
                 name, pcode = DISPLAY[q]
                 ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
@@ -421,7 +421,7 @@ def main():
                edgecolor="none", zorder=1, missing_kwds={"color": EXCLUDED_COLOR})
         target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
         draw_region_labels(ax, region_rows, fs=11)
-        if c == len(PERIODS) - 1:   # 지도당 1개: 마지막(우측) 패널
+        if c == 0:   # 지도당 1개: 맨 왼쪽 첫 패널
             add_north_arrow(ax); add_scale_bar(ax)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()

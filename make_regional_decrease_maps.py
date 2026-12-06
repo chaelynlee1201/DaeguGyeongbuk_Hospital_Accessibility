@@ -352,7 +352,7 @@ def main():
             ax.annotate(r["SIGUNGU_NM"], xy=(lx, ly), ha="center", va="center",
                         fontsize=(9 if is_daegu else 15), fontweight="bold", color="#1a1a1a",
                         path_effects=[pe.withStroke(linewidth=2.6, foreground="white")])
-        if c == len(PERIODS) - 1:   # 지도당 1개: 마지막(우측) 패널
+        if c == 0:   # 지도당 1개: 맨 왼쪽 첫 패널
             add_north_arrow(ax); add_scale_bar(ax)
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
