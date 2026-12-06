@@ -358,10 +358,10 @@ def main():
                 lx -= 7500; ly -= 5000
             elif r["SIGUNGU_CD"] == "22010":    # 중구: 오른쪽으로
                 lx += 3000
-            elif r["SIGUNGU_CD"] == "22070":    # 달서구: 왼쪽으로
-                lx -= 3000
-            elif r["SIGUNGU_CD"] == "37100":    # 경산시: 오른쪽으로
-                lx += 5000
+            elif r["SIGUNGU_CD"] == "22070":    # 달서구: 왼쪽으로(살짝)
+                lx -= 1500
+            elif r["SIGUNGU_CD"] == "37100":    # 경산시: 오른쪽으로(살짝)
+                lx += 3000
             is_daegu = r["SIGUNGU_CD"].startswith("22")
             ax.annotate(r["SIGUNGU_NM"], xy=(lx, ly), ha="center", va="center",
                         fontsize=(9 if is_daegu else 15), fontweight="bold", color="#1a1a1a",
@@ -376,6 +376,8 @@ def main():
     leg_handles = classed_legend_handles(bounds2, cmap2, N_CLASSES, "산정 제외",
                                          include_excluded=has_excluded)
     # 맨 아래: 대구광역시 외곽 진한 테두리 표시(지도의 두꺼운 윤곽선과 동일 의미)
+    # 위 단계 구간과 간격을 두기 위해 빈 칸 하나를 끼워 넣음
+    leg_handles.append(Patch(facecolor="none", edgecolor="none", label=" "))
     leg_handles.append(Patch(facecolor="none", edgecolor="#111111", linewidth=2.5,
                              label="대구광역시"))
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
