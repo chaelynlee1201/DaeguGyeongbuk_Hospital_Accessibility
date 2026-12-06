@@ -364,41 +364,14 @@ def main():
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
-    # 단계구분: 색상은 Blues 단일. 구간 분류는 등간격/분위수/natural breaks 3종을 각각
-    # 그려 비교 선택할 수 있게 한다. 6개 패널 공통 스케일(전체 양수 값에서 경계 1회 계산).
-    pos = finite[finite > 0]
-
-    def compute_bounds(method):
-        """method: 'equal'|'quantile'|'natural'. 양수 값 기준 N_CLASSES+1 경계 반환."""
-        if pos.size == 0:
-            return np.linspace(0.0, max(vmax, 1.0), N_CLASSES + 1)
-        if method == "equal":
-            return np.linspace(0.0, vmax, N_CLASSES + 1)   # 0~98분위 등간격
-        if method == "quantile":
-            b = np.unique(np.nanpercentile(pos, np.linspace(0, 100, N_CLASSES + 1)))
-        elif method == "natural":
-            try:
-                import mapclassify
-                s = pos if pos.size <= 20000 else np.random.default_rng(0).choice(pos, 20000, replace=False)
-                nb = mapclassify.NaturalBreaks(s, k=N_CLASSES)
-                b = np.unique(np.concatenate([[float(pos.min())], np.asarray(nb.bins, float)]))
-            except Exception as e:
-                print(f"[경고] natural breaks 실패({e}) → 등간격 대체")
-                return np.linspace(0.0, vmax, N_CLASSES + 1)
-        else:
-            raise ValueError(method)
-        if b.size < N_CLASSES + 1:   # 동일값 많아 경계 겹치면 등간격 보강
-            b = np.linspace(float(pos.min()), float(pos.max()), N_CLASSES + 1)
-        return b
-
+    # 단계구분: 색상 Blues 단일, 구간 분류는 등간격(Equal Interval)으로 확정.
+    # 6개 패널 공통 스케일 — 전체 양수 값의 0~98분위를 5개 등간격 구간으로 분할.
     cmap_blue = matplotlib.colors.ListedColormap(BLUES_HEX)
-    METHODS = {"equal": "등간격", "quantile": "분위수", "natural": "natural_breaks"}
-    for mkey, mname in METHODS.items():
-        bnds = compute_bounds(mkey)
-        norm_b = matplotlib.colors.BoundaryNorm(bnds, cmap_blue.N)
-        print(f"[분위 지도/{mname}] 경계={np.round(bnds, 3)}")
-        plot_percentile_grid(cmap_blue, norm_b,
-                             f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_{mkey}.png", extend="max")
+    bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
+    norm_eq = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_blue.N)
+    print(f"[분위 지도/등간격] 경계={np.round(bounds_eq, 3)}")
+    plot_percentile_grid(cmap_blue, norm_eq,
+                         f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps.png", extend="max")
 
     # ── (2) 시간대별 상대 감소율(%) 가로 합본 — [빈칸|지도|범례] (분위 지도와 동일 범례 구조) ──
     SUBT = {"0900": "09:00 기준", "1200": "12:00 기준"}
