@@ -35,15 +35,8 @@ SIGUNGU_SHP = "data/BND_SIGUNGU_PG/BND_SIGUNGU_PG.shp"
 GRID_SHP = "data/grid_1km_population_daegugyeongbuk/grid_1km_population_daegugyeongbuk.shp"
 EXCLUDED_COLOR = "#b0b0b0"  # 인구 0(분석 제외) 격자 표시색(회색, 색상 팔레트와 구분)
 ZERO_COLOR = "#fc9272"      # 접근성=0 격자 표시색(빨강, 별도 구분)
-# 접근성 값>0 격자의 5단계 단계구분 색: 아래 PALETTES의 named colormap을 N단계로 샘플링해 사용
-# (비교용으로 여러 팔레트를 모두 출력; 대표 팔레트는 PALETTE_MAIN)
-PALETTE_MAIN = "YlGnBu"
-PALETTES = ["YlGnBu", "YlGn", "GnBu", "BuGn", "PuBuGn", "viridis", "cividis"]
-# 지정 hex 팔레트(ColorBrewer 5-class). 등록된 이름은 sampling 대신 이 hex를 그대로 사용.
-PALETTE_HEX = {
-    "YlGnBu": ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"],  # 낮음→높음
-    "YlGn":   ["#ffffcc", "#c2e699", "#78c679", "#31a354", "#006837"],  # 낮음→높음
-}
+# 접근성 값>0 격자의 5단계 단계구분 색: ColorBrewer Blues 5-class (낮음→높음)
+BLUES_HEX = ["#eff3ff", "#bdd7e7", "#6baed6", "#3182bd", "#08519c"]
 # 지역 라벨용 코드(대구=통합 1라벨, 경북=시·군 개별)
 DAEGU_CODES = ["22010", "22020", "22030", "22040", "22050", "22060", "22070", "22510", "22520"]
 GYEONGBUK_CODES = ["37050", "37030", "37070", "37100", "37560", "37570", "37580", "37590"]
@@ -298,8 +291,7 @@ def main():
         side = 0.40   # 좌(빈칸)·우(범례) 열 폭(지도 1열=1.0 기준)
         gs = fig.add_gridspec(len(PERIODS), 5, width_ratios=[side, 1, 1, 1, side],
                               wspace=0.02, hspace=0.12)
-        fig.suptitle("Gaussian 2SFCA 의료접근성 분위 (평일 42일)",
-                     fontsize=26, fontweight="bold", y=0.985)
+        # 논문 삽입용: 전체 제목 없음(패널별 '09:00 · 상위 5%(P05)' 라벨은 유지)
         for r, period in enumerate(PERIODS):
             g = grids[period]
             for c, q in enumerate(PCTLS):
@@ -327,7 +319,7 @@ def main():
                    borderaxespad=0.0, handletextpad=0.6)
         leg._legend_box.sep = 14
         leg.get_title().set_ha("center")
-        fig.subplots_adjust(top=0.90, bottom=0.02, left=0.015, right=0.985)
+        fig.subplots_adjust(top=0.96, bottom=0.02, left=0.015, right=0.985)
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
@@ -372,35 +364,41 @@ def main():
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
-    # 단계구분 구간 — 분위(Quantile): 0보다 큰 값들을 '칸마다 격자 수가 같게' 5등분.
-    # 치우친 분포라 등간격은 상위(파란) 칸이 거의 비므로, 모든 색이 고루 쓰이는 분위로 설정.
-    # 6개 패널 공통 스케일을 위해 전체 양수 값에서 경계를 한 번만 계산해 모든 패널에 동일 적용.
+    # 단계구분: 색상은 Blues 단일. 구간 분류는 등간격/분위수/natural breaks 3종을 각각
+    # 그려 비교 선택할 수 있게 한다. 6개 패널 공통 스케일(전체 양수 값에서 경계 1회 계산).
     pos = finite[finite > 0]
-    if pos.size:
-        bounds_eq = np.unique(np.nanpercentile(pos, np.linspace(0, 100, N_CLASSES + 1)))
-        if bounds_eq.size < N_CLASSES + 1:   # 동일값이 많아 경계가 겹치면 등간격으로 보강
-            bounds_eq = np.linspace(float(pos.min()), float(pos.max()), N_CLASSES + 1)
-    else:
-        bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
-    print(f"[분위 지도] 분위(quantile) 경계={np.round(bounds_eq, 3)}")
 
-    def make_cmap(pname):
-        if pname in PALETTE_HEX:   # 지정 hex 그대로(ColorBrewer 5-class)
-            return matplotlib.colors.ListedColormap(PALETTE_HEX[pname])
-        base = plt.get_cmap(pname, N_CLASSES)
-        return matplotlib.colors.ListedColormap([base(i) for i in range(N_CLASSES)])
+    def compute_bounds(method):
+        """method: 'equal'|'quantile'|'natural'. 양수 값 기준 N_CLASSES+1 경계 반환."""
+        if pos.size == 0:
+            return np.linspace(0.0, max(vmax, 1.0), N_CLASSES + 1)
+        if method == "equal":
+            return np.linspace(0.0, vmax, N_CLASSES + 1)   # 0~98분위 등간격
+        if method == "quantile":
+            b = np.unique(np.nanpercentile(pos, np.linspace(0, 100, N_CLASSES + 1)))
+        elif method == "natural":
+            try:
+                import mapclassify
+                s = pos if pos.size <= 20000 else np.random.default_rng(0).choice(pos, 20000, replace=False)
+                nb = mapclassify.NaturalBreaks(s, k=N_CLASSES)
+                b = np.unique(np.concatenate([[float(pos.min())], np.asarray(nb.bins, float)]))
+            except Exception as e:
+                print(f"[경고] natural breaks 실패({e}) → 등간격 대체")
+                return np.linspace(0.0, vmax, N_CLASSES + 1)
+        else:
+            raise ValueError(method)
+        if b.size < N_CLASSES + 1:   # 동일값 많아 경계 겹치면 등간격 보강
+            b = np.linspace(float(pos.min()), float(pos.max()), N_CLASSES + 1)
+        return b
 
-    for pname in PALETTES:
-        cmap_eq = make_cmap(pname)
-        norm_eq = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_eq.N)
-        suffix = "" if pname == PALETTE_MAIN else f"_{pname}"   # 대표 팔레트는 기본 파일명
-        plot_percentile_grid(cmap_eq, norm_eq,
-                             f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps{suffix}.png", extend="max")
-    # 대표 팔레트는 공통 범례 1개 버전도 출력
-    cmap_main = make_cmap(PALETTE_MAIN)
-    norm_main = matplotlib.colors.BoundaryNorm(bounds_eq, cmap_main.N)
-    plot_percentile_grid_sharedlegend(cmap_main, norm_main,
-                         f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_sharedlegend.png", extend="max")
+    cmap_blue = matplotlib.colors.ListedColormap(BLUES_HEX)
+    METHODS = {"equal": "등간격", "quantile": "분위수", "natural": "natural_breaks"}
+    for mkey, mname in METHODS.items():
+        bnds = compute_bounds(mkey)
+        norm_b = matplotlib.colors.BoundaryNorm(bnds, cmap_blue.N)
+        print(f"[분위 지도/{mname}] 경계={np.round(bnds, 3)}")
+        plot_percentile_grid(cmap_blue, norm_b,
+                             f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_{mkey}.png", extend="max")
 
     # ── (2) 시간대별 상대 감소율(%) 가로 합본 — [빈칸|지도|범례] (분위 지도와 동일 범례 구조) ──
     SUBT = {"0900": "09:00 기준", "1200": "12:00 기준"}
