@@ -426,7 +426,7 @@ def main():
         ax.set_title(SUBT[period], fontsize=18, fontweight="bold", pad=4)
         ax.set_axis_off()
     lax = fig.add_subplot(gs[0, -1]); lax.set_axis_off()
-    leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "산정 제외"),
+    leg = lax.legend(handles=classed_legend_handles(bounds, cmap, "분석 제외"),
                title="불확실성\n(%)", loc="lower center",
                fontsize=14, title_fontsize=15, frameon=False, handlelength=1.6,
                handleheight=1.6, labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
