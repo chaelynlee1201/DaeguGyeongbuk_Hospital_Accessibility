@@ -371,8 +371,17 @@ def main():
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
-    # 등간격(Equal Interval) 단계구분도 — 여러 색상 팔레트를 모두 출력(비교용)
-    bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
+    # 단계구분 구간 — 분위(Quantile): 0보다 큰 값들을 '칸마다 격자 수가 같게' 5등분.
+    # 치우친 분포라 등간격은 상위(파란) 칸이 거의 비므로, 모든 색이 고루 쓰이는 분위로 설정.
+    # 6개 패널 공통 스케일을 위해 전체 양수 값에서 경계를 한 번만 계산해 모든 패널에 동일 적용.
+    pos = finite[finite > 0]
+    if pos.size:
+        bounds_eq = np.unique(np.nanpercentile(pos, np.linspace(0, 100, N_CLASSES + 1)))
+        if bounds_eq.size < N_CLASSES + 1:   # 동일값이 많아 경계가 겹치면 등간격으로 보강
+            bounds_eq = np.linspace(float(pos.min()), float(pos.max()), N_CLASSES + 1)
+    else:
+        bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
+    print(f"[분위 지도] 분위(quantile) 경계={np.round(bounds_eq, 3)}")
 
     def make_cmap(pname):
         if pname in PALETTE_HEX:   # 지정 hex 그대로(ColorBrewer 5-class)
