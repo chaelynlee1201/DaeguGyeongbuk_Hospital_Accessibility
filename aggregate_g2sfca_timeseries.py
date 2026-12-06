@@ -247,6 +247,10 @@ def main():
     crs = demand0.crs
     target = sigungu[sigungu["SIGUNGU_CD"].isin(TARGET_CODES)].to_crs(crs)
     region_rows = region_label_rows(target)   # 지역 라벨 좌표(대구 통합 + 경북 시·군)
+    # 표시용 경계: 대구는 자치구 통합(내부 경계 제거) + 경북 시·군 개별
+    _dg_union = target[target["SIGUNGU_CD"].isin(DAEGU_CODES)].union_all()
+    _gb_geoms = list(target[target["SIGUNGU_CD"].isin(GYEONGBUK_CODES)].geometry)
+    display_bnd = gpd.GeoSeries([_dg_union] + _gb_geoms, crs=crs)
     excluded = load_excluded().to_crs(crs)
     print(f"인구 0(분석 제외) 격자: {len(excluded)}개 (회색 표시)")
 
@@ -303,7 +307,7 @@ def main():
                 z = g[g[f"p{q:02d}"] == 0]
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
-                target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+                display_bnd.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
                 draw_region_labels(ax, region_rows, fs=8)
                 if r == 0 and c == 0:   # 지도당 1개: 맨 왼쪽 첫(좌상단) 패널
                     add_north_arrow(ax); add_scale_bar(ax)
@@ -345,7 +349,7 @@ def main():
                 z = g[g[f"p{q:02d}"] == 0]
                 if len(z):
                     z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
-                target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+                display_bnd.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
                 draw_region_labels(ax, region_rows, fs=8)
                 if r == 0 and c == 0:   # 지도당 1개: 맨 왼쪽 첫(좌상단) 패널
                     add_north_arrow(ax); add_scale_bar(ax)
@@ -390,7 +394,7 @@ def main():
             excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
         g.plot(ax=ax, column="dec_pct", cmap=cmap, norm=norm, legend=False,
                edgecolor="none", zorder=1, missing_kwds={"color": EXCLUDED_COLOR})
-        target.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+        display_bnd.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
         draw_region_labels(ax, region_rows, fs=11)
         if c == 0:   # 지도당 1개: 맨 왼쪽 첫 패널
             add_north_arrow(ax); add_scale_bar(ax)
