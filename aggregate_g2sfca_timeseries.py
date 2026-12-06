@@ -39,6 +39,10 @@ ZERO_COLOR = "#fc9272"      # 접근성=0 격자 표시색(빨강, 별도 구분
 # (비교용으로 여러 팔레트를 모두 출력; 대표 팔레트는 PALETTE_MAIN)
 PALETTE_MAIN = "YlGnBu"
 PALETTES = ["YlGnBu", "YlGn", "GnBu", "BuGn", "PuBuGn", "viridis", "cividis"]
+# 지정 hex 팔레트(ColorBrewer 5-class). 등록된 이름은 sampling 대신 이 hex를 그대로 사용.
+PALETTE_HEX = {
+    "YlGnBu": ["#ffffcc", "#a1dab4", "#41b6c4", "#2c7fb8", "#253494"],  # 낮음→높음
+}
 # 지역 라벨용 코드(대구=통합 1라벨, 경북=시·군 개별)
 DAEGU_CODES = ["22010", "22020", "22030", "22040", "22050", "22060", "22070", "22510", "22520"]
 GYEONGBUK_CODES = ["37050", "37030", "37070", "37100", "37560", "37570", "37580", "37590"]
@@ -371,6 +375,8 @@ def main():
     bounds_eq = np.linspace(0.0, vmax, N_CLASSES + 1)
 
     def make_cmap(pname):
+        if pname in PALETTE_HEX:   # 지정 hex 그대로(ColorBrewer 5-class)
+            return matplotlib.colors.ListedColormap(PALETTE_HEX[pname])
         base = plt.get_cmap(pname, N_CLASSES)
         return matplotlib.colors.ListedColormap([base(i) for i in range(N_CLASSES)])
 
