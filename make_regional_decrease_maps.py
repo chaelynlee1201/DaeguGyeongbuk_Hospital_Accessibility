@@ -361,7 +361,7 @@ def main():
             elif r["SIGUNGU_CD"] == "22040":    # 남구: 아주 조금 오른쪽
                 lx += 1000
             elif r["SIGUNGU_CD"] == "22070":    # 달서구: 북서쪽으로(남구와 분리)
-                lx -= 1500; ly += 2000
+                lx -= 500; ly += 2000
             elif r["SIGUNGU_CD"] == "37100":    # 경산시: 오른쪽으로(살짝)
                 lx += 3000
             is_daegu = r["SIGUNGU_CD"].startswith("22")
