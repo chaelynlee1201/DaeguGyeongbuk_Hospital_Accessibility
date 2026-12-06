@@ -356,10 +356,12 @@ def main():
                 lx -= 4000; ly -= 4000
             elif r["SIGUNGU_CD"] == "37560":    # 청도군: 라벨을 남서쪽으로 이동
                 lx -= 7500; ly -= 5000
-            elif r["SIGUNGU_CD"] == "22010":    # 중구: 오른쪽으로
-                lx += 3000
-            elif r["SIGUNGU_CD"] == "22070":    # 달서구: 왼쪽으로(살짝)
-                lx -= 1500
+            elif r["SIGUNGU_CD"] == "22010":    # 중구: 오른쪽으로(조금 덜)
+                lx += 1500
+            elif r["SIGUNGU_CD"] == "22040":    # 남구: 아주 조금 오른쪽
+                lx += 1000
+            elif r["SIGUNGU_CD"] == "22070":    # 달서구: 오른쪽으로
+                lx += 1000
             elif r["SIGUNGU_CD"] == "37100":    # 경산시: 오른쪽으로(살짝)
                 lx += 3000
             is_daegu = r["SIGUNGU_CD"].startswith("22")
