@@ -363,8 +363,9 @@ def main():
                    labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
         leg._legend_box.sep = 14
         leg.get_title().set_ha("center")
-        fig.subplots_adjust(top=0.97, bottom=0.02, left=0.015, right=0.985)
-        plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
+        fig.subplots_adjust(top=0.995, bottom=0.005, left=0.005, right=0.995)
+        plt.savefig(out_path, dpi=160, facecolor="white",
+                    bbox_inches="tight", pad_inches=0.05); plt.close(fig)
         print("저장:", out_path)
 
     def plot_percentile_grid_sharedlegend(cmap_p, norm_p, out_path, extend="max"):
