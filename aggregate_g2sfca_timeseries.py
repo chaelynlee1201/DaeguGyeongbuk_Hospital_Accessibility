@@ -327,6 +327,45 @@ def main():
         plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
         print("저장:", out_path)
 
+    def plot_percentile_grid_3x2(cmap_p, norm_p, out_path, extend="max"):
+        """분위 지도를 3행(분위: P05→P50→P95) × 2열(시간대: 09:00, 12:00)로 배치.
+        [빈칸 | 지도2열 | 범례] — 좌우 빈 폭 동일 → 지도 블록 정중앙, 범례 우측."""
+        periods = list(PERIODS)
+        fig = plt.figure(figsize=(14, 17), facecolor="white")
+        side = 0.30   # 좌(빈칸)·우(범례) 열 폭(지도 1열=1.0 기준)
+        gs = fig.add_gridspec(len(PCTLS), 4, width_ratios=[side, 1, 1, side],
+                              wspace=0.02, hspace=0.10)
+        # 행=분위(높은 접근성 P05가 맨 위), 열=시간대
+        for r, q in enumerate(PCTLS[::-1]):          # [95,50,5] → P05(상위), P50, P95(하위)
+            for c, period in enumerate(periods):
+                g = grids[period]
+                ax = fig.add_subplot(gs[r, c + 1])   # 지도는 가운데 2열(인덱스 1~2)
+                if len(excluded):
+                    excluded.plot(ax=ax, color=EXCLUDED_COLOR, edgecolor="none", zorder=0)
+                g.plot(ax=ax, column=f"p{q:02d}", cmap=cmap_p, norm=norm_p,
+                       legend=False, edgecolor="none", zorder=1)
+                z = g[g[f"p{q:02d}"] == 0]
+                if len(z):
+                    z.plot(ax=ax, color=ZERO_COLOR, edgecolor="none", zorder=1.5)
+                display_bnd.boundary.plot(ax=ax, color="#2c2c2c", linewidth=1.0, zorder=2)
+                draw_region_labels(ax, region_rows, fs=8)
+                if r == 0 and c == 0:   # 지도당 1개: 좌상단 패널
+                    add_north_arrow(ax); add_scale_bar(ax)
+                name, pcode = DISPLAY[q]
+                ax.set_title(f"{PERIODS[period]} · {name} ({pcode})",
+                             fontsize=15, fontweight="bold", pad=4)
+                ax.set_axis_off(); ax.set_anchor("N")
+        lax = fig.add_subplot(gs[:, 3]); lax.set_axis_off()
+        leg = lax.legend(handles=percentile_legend_handles(cmap_p, norm_p),
+                   title="접근성 지수\n(1,000명당 의사 수)", loc="center", fontsize=14,
+                   title_fontsize=15, frameon=False, handlelength=1.8, handleheight=1.8,
+                   labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
+        leg._legend_box.sep = 14
+        leg.get_title().set_ha("center")
+        fig.subplots_adjust(top=0.97, bottom=0.02, left=0.015, right=0.985)
+        plt.savefig(out_path, dpi=160, facecolor="white"); plt.close(fig)
+        print("저장:", out_path)
+
     def plot_percentile_grid_sharedlegend(cmap_p, norm_p, out_path, extend="max"):
         """6장 + 오른쪽에 공통 범례 1개(크게). 패널별 컬러바 없음."""
         # 지도 종횡비(가로로 넓음)에 맞춰 figure 높이를 잡아 셀 내 letterbox·행 겹침 방지
@@ -376,6 +415,9 @@ def main():
     print(f"[분위 지도/등간격] 경계={np.round(bounds_eq, 3)}")
     plot_percentile_grid(cmap_blue, norm_eq,
                          f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps.png", extend="max")
+    # 추가: 3행(분위) × 2열(시간대) 세로 배치본
+    plot_percentile_grid_3x2(cmap_blue, norm_eq,
+                         f"{OUT_DIR}/g2sfca_ts_grid_percentile_maps_3x2.png", extend="max")
 
     # ── (2) 시간대별 상대 감소율(%) 가로 합본 — [빈칸|지도|범례] (분위 지도와 동일 범례 구조) ──
     SUBT = {"0900": "09:00 기준", "1200": "12:00 기준"}
