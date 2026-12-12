@@ -357,7 +357,7 @@ def main():
                 ax.set_axis_off(); ax.set_anchor("N")
         lax = fig.add_subplot(gs[:, 3]); lax.set_axis_off()
         leg = lax.legend(handles=percentile_legend_handles(cmap_p, norm_p),
-                   title="접근성 지수\n(1,000명당 의사 수)", loc="center", fontsize=14,
+                   title="접근성 지수\n(1,000명당 의사 수)", loc="lower center", fontsize=14,
                    title_fontsize=15, frameon=False, handlelength=1.8, handleheight=1.8,
                    labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
         leg._legend_box.sep = 14
