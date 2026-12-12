@@ -331,7 +331,7 @@ def main():
         """분위 지도를 3행(분위: P05→P50→P95) × 2열(시간대: 09:00, 12:00)로 배치.
         [빈칸 | 지도2열 | 범례] — 좌우 빈 폭 동일 → 지도 블록 정중앙, 범례 우측."""
         periods = list(PERIODS)
-        fig = plt.figure(figsize=(13, 17), facecolor="white")
+        fig = plt.figure(figsize=(13, 14), facecolor="white")
         side = 0.26   # 좌(빈칸)·우(범례) 열 폭(지도 1열=1.0 기준)
         gs = fig.add_gridspec(len(PCTLS), 4, width_ratios=[side, 1, 1, side],
                               wspace=0.01, hspace=0.015)
