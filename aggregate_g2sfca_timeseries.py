@@ -334,7 +334,7 @@ def main():
         fig = plt.figure(figsize=(13, 17), facecolor="white")
         side = 0.26   # 좌(빈칸)·우(범례) 열 폭(지도 1열=1.0 기준)
         gs = fig.add_gridspec(len(PCTLS), 4, width_ratios=[side, 1, 1, side],
-                              wspace=-0.25, hspace=-0.05)
+                              wspace=0.01, hspace=0.015)
         # 행=분위(높은 접근성 P05가 맨 위), 열=시간대
         for r, q in enumerate(PCTLS[::-1]):          # [95,50,5] → P05(상위), P50, P95(하위)
             for c, period in enumerate(periods):
@@ -357,7 +357,8 @@ def main():
                 ax.set_axis_off(); ax.set_anchor("N")
         lax = fig.add_subplot(gs[:, 3]); lax.set_axis_off()
         leg = lax.legend(handles=percentile_legend_handles(cmap_p, norm_p),
-                   title="접근성 지수\n(1,000명당 의사 수)", loc="lower center", fontsize=14,
+                   title="접근성 지수\n(1,000명당 의사 수)", loc="lower center",
+                   bbox_to_anchor=(0.5, 0.10), fontsize=14,
                    title_fontsize=15, frameon=False, handlelength=1.8, handleheight=1.8,
                    labelspacing=0.0, borderaxespad=0.0, handletextpad=0.6)
         leg._legend_box.sep = 14
